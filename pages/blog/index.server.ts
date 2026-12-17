@@ -5,7 +5,7 @@ import { config } from "@/lib/site/config";
 import { ogImagePaths } from "@/lib/site/routes";
 
 export const loader = defineHandler(() => ({
-	posts: posts.map(({ slug, frontmatter }) => ({ slug, frontmatter })),
+	posts,
 }));
 export type Props = InferProps<typeof loader>;
 

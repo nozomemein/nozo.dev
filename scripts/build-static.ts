@@ -12,6 +12,7 @@ import { buildSitemap } from "@/lib/metadata/sitemap";
 import { createOgImage } from "@/lib/og-image/response";
 import { config } from "@/lib/site/config";
 import { blogPostOgImagePath, ogImagePaths } from "@/lib/site/routes";
+import { checkClientJs } from "./client-js";
 
 export type StaticOgImage = {
 	path: string;
@@ -44,8 +45,10 @@ export function staticAssetRules(images: StaticOgImage[]) {
 	};
 }
 
-export async function generateStaticAssets(outputDir = "dist/client") {
-	const posts = listBlogPostSummaries();
+export async function generateStaticAssets(
+	outputDir = "dist/client",
+	posts = listBlogPostSummaries(),
+) {
 	const privacy = matter(
 		await readFile("content/pages/privacy.mdx", "utf8"),
 	).data;
@@ -167,11 +170,11 @@ export async function verifyPrerenderedPages(
 
 if (import.meta.main) {
 	const directory = "dist/client";
-	await generateStaticAssets(directory);
-	await verifyPrerenderedPages(
-		directory,
-		listBlogPostSummaries().map((post) => post.slug),
-	);
+	const posts = listBlogPostSummaries();
+	const slugs = posts.map((post) => post.slug);
+	checkClientJs(directory, slugs);
+	await generateStaticAssets(directory, posts);
+	await verifyPrerenderedPages(directory, slugs);
 	await rm("out", { recursive: true, force: true });
 	await cp(directory, "out", { recursive: true });
 }
