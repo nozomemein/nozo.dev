@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import * as cheerio from "cheerio";
-import { blogDir } from "@/lib/content/blog/paths";
+import { publishedBlogContents } from "@/lib/content/blog/mdx";
 import { extractLinkCardHrefs } from "@/lib/link-card/extract-hrefs";
 import {
 	linkPreviewCachePath,
@@ -16,49 +16,13 @@ import type { LinkPreview } from "@/lib/link-preview/types";
 const FETCH_TIMEOUT_MS = 5000;
 const CONCURRENCY = 4;
 
-function getFrontmatterStatusFromFile(filePath: string): string | undefined {
-	const raw = fs.readFileSync(filePath, "utf8");
-	const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-	if (!match) {
-		return undefined;
-	}
-
-	for (const line of match[1].split("\n")) {
-		const statusMatch = line.match(/^status:\s*"?([^"\n]+)"?\s*$/);
-		if (statusMatch) {
-			return statusMatch[1];
-		}
-	}
-
-	return undefined;
-}
-
-function extractLinkCardUrls(): string[] {
-	if (!fs.existsSync(blogDir)) {
-		return [];
-	}
-
+export function extractLinkCardUrls(directory?: string) {
 	const urls = new Set<string>();
-
-	for (const entry of fs.readdirSync(blogDir, { withFileTypes: true })) {
-		if (!entry.isFile() || !entry.name.endsWith(".mdx")) {
-			continue;
-		}
-		if (entry.name.startsWith("_")) {
-			continue;
-		}
-
-		const filePath = path.join(blogDir, entry.name);
-		if (getFrontmatterStatusFromFile(filePath) === "draft") {
-			continue;
-		}
-
-		const content = fs.readFileSync(filePath, "utf8");
+	for (const content of publishedBlogContents(directory)) {
 		for (const href of extractLinkCardHrefs(content)) {
-			urls.add(href);
+			if (isFetchableUrl(href)) urls.add(href);
 		}
 	}
-
 	return [...urls];
 }
 
@@ -92,29 +56,14 @@ function firstMetaValue(
 	return undefined;
 }
 
-async function fetchWithTimeout(
-	url: string,
-	timeoutMs: number,
-): Promise<Response> {
-	const controller = new AbortController();
-	const timeout = setTimeout(() => controller.abort(), timeoutMs);
-
-	try {
-		return await fetch(url, {
-			signal: controller.signal,
-			headers: {
-				"User-Agent": "nozo.dev-link-preview/1.0",
-				Accept: "text/html,application/xhtml+xml",
-			},
-			redirect: "follow",
-		});
-	} finally {
-		clearTimeout(timeout);
-	}
-}
-
 async function fetchPreview(url: string): Promise<Partial<LinkPreview>> {
-	const response = await fetchWithTimeout(url, FETCH_TIMEOUT_MS);
+	const response = await fetch(url, {
+		signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+		headers: {
+			"User-Agent": "nozo.dev-link-preview/1.0",
+			Accept: "text/html,application/xhtml+xml",
+		},
+	});
 	if (!response.ok) {
 		throw new Error(`HTTP ${response.status} for ${url}`);
 	}
@@ -184,11 +133,20 @@ async function mapWithConcurrency<T, R>(
 }
 
 async function main() {
-	const urls = extractLinkCardUrls().filter(isFetchableUrl);
+	const urls = extractLinkCardUrls();
 	const cache = readLinkPreviewCacheFile();
 	const urlsToFetch = urls.filter((url) => !shouldSkipFetch(cache[url]));
 
-	if (urlsToFetch.length === 0) {
+	const current = new Set(urls);
+	let changed = false;
+	for (const url of Object.keys(cache)) {
+		if (!current.has(url)) {
+			delete cache[url];
+			changed = true;
+		}
+	}
+
+	if (!changed && urlsToFetch.length === 0) {
 		console.log("No link previews to fetch.");
 		return;
 	}
@@ -225,7 +183,4 @@ async function main() {
 	console.log(`Saved link previews to ${linkPreviewCachePath}`);
 }
 
-main().catch((error) => {
-	console.error(error);
-	process.exit(1);
-});
+if (import.meta.main) await main();

@@ -1,7 +1,10 @@
-import { getCachedLinkPreview } from "@/lib/link-preview/previews";
+import type { LinkPreview } from "@/lib/link-preview/types";
 import { cn } from "@/lib/utils";
 
-type LinkCardProps = {
+type LinkCardProps = Pick<
+	LinkPreview,
+	"title" | "description" | "image" | "siteName"
+> & {
 	href: string;
 	className?: string;
 };
@@ -14,11 +17,10 @@ function getHostname(href: string): string {
 	}
 }
 
-export function LinkCard({ href, className }: LinkCardProps) {
-	const preview = getCachedLinkPreview(href);
+export function LinkCard({ href, className, ...preview }: LinkCardProps) {
 	const hostname = getHostname(href);
 	const hasRichPreview = Boolean(
-		preview?.title || preview?.description || preview?.image,
+		preview.title || preview.description || preview.image,
 	);
 
 	return (
@@ -32,7 +34,7 @@ export function LinkCard({ href, className }: LinkCardProps) {
 				className,
 			)}
 		>
-			{preview?.image ? (
+			{preview.image ? (
 				<div className="relative aspect-[1.91/1] w-full shrink-0 overflow-hidden bg-neutral-200 sm:aspect-auto sm:h-auto sm:w-48 dark:bg-neutral-800">
 					<img
 						src={preview.image}
@@ -51,7 +53,7 @@ export function LinkCard({ href, className }: LinkCardProps) {
 					hasRichPreview ? "p-4" : undefined,
 				)}
 			>
-				{preview?.siteName ? (
+				{preview.siteName ? (
 					<p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
 						{preview.siteName}
 					</p>
@@ -61,7 +63,7 @@ export function LinkCard({ href, className }: LinkCardProps) {
 					</p>
 				)}
 
-				{preview?.title ? (
+				{preview.title ? (
 					<p className="line-clamp-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
 						{preview.title}
 					</p>
@@ -71,7 +73,7 @@ export function LinkCard({ href, className }: LinkCardProps) {
 					</p>
 				)}
 
-				{preview?.description ? (
+				{preview.description ? (
 					<p className="line-clamp-2 text-xs text-neutral-600 dark:text-neutral-400">
 						{preview.description}
 					</p>

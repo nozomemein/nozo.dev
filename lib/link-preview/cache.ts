@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { parseLinkPreviewCache } from "@/lib/link-preview/parse";
-import type { LinkPreview, LinkPreviewCache } from "@/lib/link-preview/types";
+import { parseLinkPreviewCache } from "./parse";
+import type { LinkPreviewCache } from "./types";
 
 export const linkPreviewCachePath = path.join(
 	process.cwd(),
@@ -9,8 +9,6 @@ export const linkPreviewCachePath = path.join(
 	"generated",
 	"link-previews.json",
 );
-
-let cachedPreviews: LinkPreviewCache | null = null;
 
 export function readLinkPreviewCacheFile(
 	filePath = linkPreviewCachePath,
@@ -24,17 +22,4 @@ export function readLinkPreviewCacheFile(
 	} catch {
 		return {};
 	}
-}
-
-export function loadLinkPreviewCache(): LinkPreviewCache {
-	if (cachedPreviews) {
-		return cachedPreviews;
-	}
-
-	cachedPreviews = readLinkPreviewCacheFile();
-	return cachedPreviews;
-}
-
-export function getCachedLinkPreview(href: string): LinkPreview | undefined {
-	return loadLinkPreviewCache()[href];
 }

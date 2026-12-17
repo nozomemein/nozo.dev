@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadBlogFrontmatter } from "@/lib/content/blog/files";
+import { readBlogFile } from "@/lib/content/blog/files";
 
 const tempDirs: string[] = [];
 
@@ -27,9 +27,9 @@ afterEach(() => {
 	tempDirs.length = 0;
 });
 
-describe("loadBlogFrontmatter", () => {
+describe("readBlogFile", () => {
 	test("reads frontmatter from a published post file", () => {
-		const frontmatter = loadBlogFrontmatter("hello");
+		const frontmatter = readBlogFile("hello")?.frontmatter;
 
 		expect(frontmatter?.title).toBe("個人ブログ立ち上げ");
 		expect(frontmatter?.status).toBe("published");
@@ -37,7 +37,7 @@ describe("loadBlogFrontmatter", () => {
 	});
 
 	test("returns null for unknown slugs", () => {
-		expect(loadBlogFrontmatter("does-not-exist")).toBeNull();
+		expect(readBlogFile("does-not-exist")).toBeNull();
 	});
 
 	test("reads optional updatedAt from a post file", () => {
@@ -48,9 +48,7 @@ describe("loadBlogFrontmatter", () => {
 			'title: "Updated post"\ndescription: "Test description"\ndate: "2026-01-01"\nupdatedAt: "2026-02-01"\nstatus: "published"',
 		);
 
-		const frontmatter = loadBlogFrontmatter("updated-post", {
-			blogDir,
-		});
+		const frontmatter = readBlogFile("updated-post", blogDir)?.frontmatter;
 
 		expect(frontmatter?.updatedAt).toBe("2026-02-01");
 	});
@@ -63,7 +61,7 @@ describe("loadBlogFrontmatter", () => {
 			'title: "Bad post"\ndescription: "Test description"\ndate: "2026-01-01"\nupdatedAt: "not-a-date"\nstatus: "draft"',
 		);
 
-		expect(() => loadBlogFrontmatter("bad-updated-at", { blogDir })).toThrow(
+		expect(() => readBlogFile("bad-updated-at", blogDir, true)).toThrow(
 			'Invalid frontmatter "updatedAt"',
 		);
 	});

@@ -28,13 +28,14 @@ Static MDX pages, such as the privacy policy, are imported by their correspondin
 | `content/blog/`, `content/pages/` | Japanese MDX content |
 | `lib/content/blog/` | File discovery, frontmatter validation, and published MDX registry |
 | `lib/site/`, `lib/metadata/` | Site settings, URL helpers, OGP, JSON-LD, RSS, and sitemap builders |
-| `lib/link-card/`, `lib/link-preview/` | LinkCard URL extraction, preview cache, and browser-safe cache access |
+| `lib/link-card/`, `lib/link-preview/` | LinkCard AST traversal, build-time preview cache, and per-card MDX attributes |
 | `lib/og-image/`, `assets/fonts/` | Satori / resvg image rendering, theme, and bundled Japanese font |
 | `scripts/fetch-link-previews.ts` | Fetch external OGP into `content/generated/link-previews.json` |
 | `scripts/build-static.ts` | Verify prerendered routes, generate static assets, and copy output to `out/` |
 | `vite.config.ts`, `void.config.ts` | MDX compilation, build, static generation, and Cloudflare settings |
 | `.github/workflows/ci.yml`, `lefthook.yml` | CI and local commit checks |
 
+Link previews are extracted from published MDX elements. The compiler embeds only the preview fields referenced by each card.
 `bun run build` refreshes LinkCard previews, runs Void / Vite+, and then runs `scripts/build-static.ts`.
 The last step generates assets, checks for missing or extra HTML and navigation routes, loader errors, mismatched navigation payloads, and empty page bodies, then copies the output to `out/`.
 Every page's `og:image` URL must resolve through `_redirects` or directly to a PNG with the expected signature and 1200×630 dimensions.
