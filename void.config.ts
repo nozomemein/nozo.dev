@@ -28,15 +28,5 @@ export default defineConfig({
 			{ name: "description", content: config.site.description },
 			{ name: "robots", content: "index, follow" },
 		],
-		script: [
-			{
-				src: "https://www.googletagmanager.com/gtag/js?id=G-BVCVM7BMVH",
-				async: "",
-			},
-			{
-				innerHTML:
-					"window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-BVCVM7BMVH', {send_page_view: false});",
-			},
-		],
 	},
 });
