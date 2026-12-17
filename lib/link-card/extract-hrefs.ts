@@ -1,28 +1,58 @@
-const LINK_CARD_TAG_RE = /<LinkCard\b([\s\S]*?)\/>/g;
+import { createProcessor } from "@mdx-js/mdx";
+import type { Root } from "mdast";
+import type { MdxJsxFlowElement, MdxJsxTextElement } from "mdast-util-mdx-jsx";
+import remarkGfm from "remark-gfm";
+import { visit } from "unist-util-visit";
+import type { LinkPreviewCache } from "../link-preview/types";
 
-function extractHrefFromJsxProps(props: string): string | undefined {
-	const doubleQuoted = props.match(/\bhref\s*=\s*"([^"]+)"/);
-	if (doubleQuoted?.[1]) {
-		return doubleQuoted[1];
-	}
+const processor = createProcessor({ remarkPlugins: [remarkGfm] });
 
-	const singleQuoted = props.match(/\bhref\s*=\s*'([^']+)'/);
-	if (singleQuoted?.[1]) {
-		return singleQuoted[1];
-	}
-
-	return undefined;
+function visitLinkCards(
+	tree: Root,
+	onCard: (href: string, node: MdxJsxFlowElement | MdxJsxTextElement) => void,
+) {
+	visit(tree, (node) => {
+		if (
+			(node.type !== "mdxJsxFlowElement" &&
+				node.type !== "mdxJsxTextElement") ||
+			node.name !== "LinkCard"
+		)
+			return;
+		for (const attribute of node.attributes) {
+			if (
+				attribute.type === "mdxJsxAttribute" &&
+				attribute.name === "href" &&
+				typeof attribute.value === "string"
+			) {
+				onCard(attribute.value, node);
+				return;
+			}
+		}
+	});
 }
 
 export function extractLinkCardHrefs(content: string): string[] {
 	const hrefs = new Set<string>();
-
-	for (const match of content.matchAll(LINK_CARD_TAG_RE)) {
-		const href = extractHrefFromJsxProps(match[1]);
-		if (href) {
-			hrefs.add(href);
-		}
-	}
-
+	visitLinkCards(processor.parse(content), (href) => hrefs.add(href));
 	return [...hrefs];
+}
+
+// Only embed the fields used by each rendered card. The cache may contain old or unpublished links.
+export function remarkLinkPreviews(cache: LinkPreviewCache) {
+	return (tree: Root) => {
+		visitLinkCards(tree, (href, node) => {
+			const preview = cache[href];
+			if (!preview) return;
+			for (const name of [
+				"title",
+				"description",
+				"image",
+				"siteName",
+			] as const) {
+				const value = preview[name];
+				if (value)
+					node.attributes.push({ type: "mdxJsxAttribute", name, value });
+			}
+		});
+	};
 }

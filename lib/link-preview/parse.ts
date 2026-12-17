@@ -1,4 +1,4 @@
-import type { LinkPreview, LinkPreviewCache } from "@/lib/link-preview/types";
+import type { LinkPreview, LinkPreviewCache } from "./types";
 
 const PREVIEW_FIELDS = [
 	"title",

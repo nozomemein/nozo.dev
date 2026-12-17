@@ -4,17 +4,15 @@ import matter from "gray-matter";
 import { blogDir } from "./paths";
 import { parseBlogFrontmatter } from "./schema";
 
-export function loadBlogFrontmatter(
+export function readBlogFile(
 	slug: string,
-	options?: { blogDir?: string },
+	directory = blogDir,
+	includeDrafts = false,
 ) {
-	const dir = options?.blogDir ?? blogDir;
-	const filePath = path.join(dir, `${slug}.mdx`);
-	if (!fs.existsSync(filePath)) {
-		return null;
-	}
-
-	const raw = fs.readFileSync(filePath, "utf8");
-	const { data } = matter(raw);
-	return parseBlogFrontmatter(data, slug);
+	const filePath = path.join(directory, `${slug}.mdx`);
+	if (!fs.existsSync(filePath)) return null;
+	const { data, content } = matter(fs.readFileSync(filePath, "utf8"));
+	// An unfinished draft need not have valid metadata or a parseable MDX body.
+	if (!includeDrafts && data.status === "draft") return null;
+	return { slug, frontmatter: parseBlogFrontmatter(data, slug), content };
 }

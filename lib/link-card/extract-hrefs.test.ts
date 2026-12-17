@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { extractLinkCardHrefs } from "@/lib/link-card/extract-hrefs";
+import { compileSync } from "@mdx-js/mdx";
+import {
+	extractLinkCardHrefs,
+	remarkLinkPreviews,
+} from "@/lib/link-card/extract-hrefs";
 
 describe("extractLinkCardHrefs", () => {
 	test("extracts href from the minimal self-closing form", () => {
@@ -51,4 +55,23 @@ describe("extractLinkCardHrefs", () => {
 	test("ignores LinkCard tags without href", () => {
 		expect(extractLinkCardHrefs('<LinkCard className="my-4" />')).toEqual([]);
 	});
+});
+
+test("only compiles preview fields for cards in this article", () => {
+	const cache = {
+		"https://example.com/shown": {
+			title: "Public preview",
+			fetchedAt: "internal timestamp",
+		},
+		"https://example.com/hidden": { title: "Draft preview" },
+	};
+	const result = String(
+		compileSync('<LinkCard href="https://example.com/shown" />', {
+			remarkPlugins: [[remarkLinkPreviews, cache]],
+		}),
+	);
+	expect(result).toContain("Public preview");
+	expect(result).not.toContain("hidden");
+	expect(result).not.toContain("Draft preview");
+	expect(result).not.toContain("internal timestamp");
 });

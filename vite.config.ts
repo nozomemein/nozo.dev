@@ -8,6 +8,8 @@ import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import { defineConfig } from "vite-plus";
 import { voidPlugin } from "void";
 import { blogContent } from "./lib/content/blog/plugin";
+import { remarkLinkPreviews } from "./lib/link-card/extract-hrefs";
+import { readLinkPreviewCacheFile } from "./lib/link-preview/cache";
 
 export default defineConfig({
 	resolve: { alias: { "@": path.resolve(import.meta.dirname) } },
@@ -20,6 +22,7 @@ export default defineConfig({
 				remarkPlugins: [
 					remarkGfm,
 					remarkFrontmatter,
+					[remarkLinkPreviews, readLinkPreviewCacheFile()],
 					[remarkMdxFrontmatter, { name: "frontmatter" }],
 				],
 				rehypePlugins: [
