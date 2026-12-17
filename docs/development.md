@@ -17,6 +17,7 @@ content/blog/*.mdx → published-only MDX registry → Void Pages → dist/clien
 ```
 
 The MDX registry is passed directly to Vite through `virtual:blog-posts`.
+The server imports published articles eagerly to prerender their full HTML. The browser loads each article on demand with React lazy imports.
 It excludes draft and `_`-prefixed posts from both browser imports and generated routes, and refreshes when posts are added, edited, or deleted during development.
 Static MDX pages, such as the privacy policy, are imported by their corresponding page components.
 
@@ -36,7 +37,8 @@ Static MDX pages, such as the privacy policy, are imported by their correspondin
 | `.github/workflows/ci.yml`, `lefthook.yml` | CI and local commit checks |
 
 `bun run build` refreshes LinkCard previews, runs Void / Vite+, and then runs `scripts/build-static.ts`.
-The last step generates assets, checks for missing or extra HTML and navigation routes, loader errors, mismatched navigation payloads, and empty page bodies, then copies the output to `out/`.
+The last step checks that published articles have separate dynamic imports, reports the gzip size of each page’s initial JavaScript excluding lazy article bodies, and warns above 100 kB.
+It generates assets, checks for missing or extra HTML and navigation routes, loader errors, mismatched navigation payloads, and empty page bodies, then copies the output to `out/`.
 Every page's `og:image` URL must resolve through `_redirects` or directly to a PNG with the expected signature and 1200×630 dimensions.
 Metadata and content helpers also have unit tests.
 Generated files under `.void/`, `dist/`, `out/`, and `.wrangler/` are ignored by Git.

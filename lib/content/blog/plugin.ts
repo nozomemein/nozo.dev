@@ -12,9 +12,13 @@ export function blogContent(): Plugin {
 		resolveId(id) {
 			if (id === moduleId) return resolvedId;
 		},
-		load(id) {
+		load(id, options) {
 			if (id !== resolvedId) return;
-			return blogManifestSource(listBlogPostSummaries(), blogDir);
+			return blogManifestSource(
+				listBlogPostSummaries(),
+				blogDir,
+				!!options?.ssr,
+			);
 		},
 		configureServer(server) {
 			server.watcher.add(blogDir);
